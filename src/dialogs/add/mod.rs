@@ -2,9 +2,9 @@ pub mod confirm;
 pub mod fetch;
 pub mod view;
 
-use gpui::{Context, Entity, prelude::*};
+use gpui::{App, Context, Entity, prelude::*};
 
-use crate::app::Downloader;
+use crate::app::{Downloader, looks_like_url};
 use crate::dialogs::{DialogKind, DialogView};
 use crate::model::QueueId;
 use crate::ui::text_field::{TextEvent, TextField};
@@ -40,6 +40,13 @@ pub struct AddDialog {
     pub dir: String,
 }
 
+/// The clipboard text, if it is a single web link.
+fn clipboard_link(cx: &App) -> Option<String> {
+    let text = cx.read_from_clipboard()?.text()?;
+    let text = text.trim();
+    looks_like_url(text).then(|| text.to_string())
+}
+
 impl Downloader {
     pub fn open_add(&mut self, prefill: Option<String>, cx: &mut Context<Self>) {
         if let Some(handle) = self.add_window {
@@ -53,6 +60,8 @@ impl Downloader {
             return;
         }
 
+        // Opening from the toolbar picks up a link already on the clipboard.
+        let prefill = prefill.or_else(|| clipboard_link(cx));
         let field = cx.new(|cx| {
             TextField::new(
                 cx,
