@@ -68,6 +68,7 @@ pub struct Settings {
     pub night_from: u32,
     pub night_to: u32,
     pub watch_clipboard: bool,
+    pub notifications: bool,
 }
 
 impl Default for Settings {
@@ -81,6 +82,7 @@ impl Default for Settings {
             night_from: 1,
             night_to: 6,
             watch_clipboard: true,
+            notifications: true,
         }
     }
 }

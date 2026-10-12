@@ -37,6 +37,17 @@ pub fn open_path(path: &str) {
     let _ = std::process::Command::new("xdg-open").arg(path).spawn();
 }
 
+/// Shows a desktop notification via `notify-send`. Runs on a thread so the UI
+/// never waits on it, and a missing `notify-send` is silently ignored.
+pub fn notify(summary: &str, body: &str) {
+    let (summary, body) = (summary.to_string(), body.to_string());
+    std::thread::spawn(move || {
+        let _ = std::process::Command::new("notify-send")
+            .args(["--app-name=Reindeer", "--", &summary, &body])
+            .status();
+    });
+}
+
 pub fn sanitize(name: &str) -> String {
     let cleaned: String = name
         .chars()

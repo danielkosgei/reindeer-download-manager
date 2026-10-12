@@ -170,6 +170,32 @@ impl Downloader {
             )
             .child(
                 div()
+                    .id("notify-toggle")
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .cursor_pointer()
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.state.settings.notifications = !this.state.settings.notifications;
+                        this.dirty = true;
+                        cx.notify();
+                    }))
+                    .child(
+                        div()
+                            .flex()
+                            .flex_col()
+                            .child(div().text_sm().child("Desktop notifications"))
+                            .child(
+                                div()
+                                    .text_xs()
+                                    .text_color(t.muted)
+                                    .child("When a download or playlist finishes or fails."),
+                            ),
+                    )
+                    .child(toggle(t, s.notifications)),
+            )
+            .child(
+                div()
                     .flex()
                     .justify_end()
                     .gap_2()

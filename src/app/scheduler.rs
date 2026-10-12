@@ -6,7 +6,7 @@ use chrono::Timelike;
 use gpui::Context;
 
 use crate::app::{Downloader, Run, looks_like_url};
-use crate::model::{QueueId, Status, free_space, now};
+use crate::model::{QueueId, Status, free_space, notify, now};
 use crate::ytdlp;
 use crate::ytdlp::{DownloadOptions, Event};
 
@@ -225,7 +225,55 @@ impl Downloader {
         }
         if finished {
             self.free_space = free_space(&self.state.settings.dir);
+            self.notify_finished(id);
+        }
+        if matches!(
+            self.state.item(id).map(|i| &i.status),
+            Some(Status::Failed(_))
+        ) {
+            self.notify_failed(id);
         }
         self.dirty = true;
+    }
+
+    /// A standalone download finished, or the last video of a playlist did.
+    /// Individual playlist videos stay quiet so a long playlist doesn't flood the
+    /// desktop.
+    fn notify_finished(&self, id: u64) {
+        if !self.state.settings.notifications {
+            return;
+        }
+        let Some(item) = self.state.item(id) else {
+            return;
+        };
+        match item.parent {
+            None => notify("Download complete", &item.title),
+            Some(group_id) => {
+                let videos = self.state.children(group_id);
+                let all_done = videos.iter().all(|v| {
+                    self.state
+                        .item(*v)
+                        .is_some_and(|i| i.status == Status::Done)
+                });
+                if let Some(group) = self.state.item(group_id).filter(|_| all_done) {
+                    let body = format!("{} ({} videos)", group.title, videos.len());
+                    notify("Playlist complete", &body);
+                }
+            }
+        }
+    }
+
+    /// Only standalone failures are announced; a failed playlist video shows in the
+    /// list and its group, like its siblings, is not interrupted.
+    fn notify_failed(&self, id: u64) {
+        if !self.state.settings.notifications {
+            return;
+        }
+        let Some(item) = self.state.item(id) else {
+            return;
+        };
+        if let (None, Status::Failed(error)) = (item.parent, &item.status) {
+            notify("Download failed", &format!("{}: {}", item.title, error));
+        }
     }
 }
