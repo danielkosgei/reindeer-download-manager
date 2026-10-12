@@ -4,6 +4,7 @@
 [![Release](https://img.shields.io/github/v/release/danielkosgei/reindeer-download-manager)](https://github.com/danielkosgei/reindeer-download-manager/releases/latest)
 ![Platform: Linux](https://img.shields.io/badge/platform-Linux-blue)
 ![Rust edition 2024](https://img.shields.io/badge/rust-edition%202024-orange)
+[![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
 
 Reindeer is a **desktop app** for downloading videos and audio. It's a native
 window application built with [GPUI](https://github.com/zed-industries/zed), the
@@ -89,6 +90,13 @@ holds the theme, widgets, and icons.
 
 Pushes and pull requests run format, clippy, and test checks in CI. Pushing a
 `v*` tag builds and publishes the Linux release package.
+
+## License
+
+Reindeer Download Manager is free software, licensed under the GNU General
+Public License, version 3 or later. See [LICENSE](LICENSE).
+
+Copyright (C) 2026 Daniel Togey.
 
 ## Licenses and credits
 

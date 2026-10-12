@@ -23,7 +23,7 @@ mkdir -p "$out"
 cp target/release/reindeer "$out/reindeer"
 cp "$yt_dlp" "$out/yt-dlp"
 cp "$ffmpeg" "$out/ffmpeg"
-cp README.md THIRD-PARTY-NOTICES.md "$out/"
+cp README.md LICENSE THIRD-PARTY-NOTICES.md "$out/"
 chmod +x "$out/reindeer" "$out/yt-dlp" "$out/ffmpeg"
 
 tar -C dist -czf "dist/$name.tar.gz" "$name"
