@@ -1,0 +1,119 @@
+mod download;
+mod fetch;
+
+pub use download::download;
+pub use fetch::fetch;
+
+use serde::{Deserialize, Serialize};
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
+pub enum Format {
+    Mp4,
+    Mkv,
+    Mp3,
+}
+
+impl Format {
+    pub const ALL: [Format; 3] = [Format::Mp4, Format::Mkv, Format::Mp3];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Format::Mp4 => "MP4 video",
+            Format::Mkv => "MKV video",
+            Format::Mp3 => "MP3 audio",
+        }
+    }
+
+    pub fn short(self) -> &'static str {
+        match self {
+            Format::Mp4 => "MP4",
+            Format::Mkv => "MKV",
+            Format::Mp3 => "MP3",
+        }
+    }
+
+    pub fn is_audio(self) -> bool {
+        self == Format::Mp3
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
+pub enum Quality {
+    P1080,
+    P720,
+    P480,
+    Best,
+}
+
+impl Quality {
+    pub const ALL: [Quality; 4] = [Quality::P1080, Quality::P720, Quality::P480, Quality::Best];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Quality::P1080 => "1080p",
+            Quality::P720 => "720p",
+            Quality::P480 => "480p",
+            Quality::Best => "Best available",
+        }
+    }
+
+    fn max_height(self) -> Option<u32> {
+        match self {
+            Quality::P1080 => Some(1080),
+            Quality::P720 => Some(720),
+            Quality::P480 => Some(480),
+            Quality::Best => None,
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct VideoInfo {
+    pub title: String,
+    pub uploader: String,
+    pub duration: String,
+    pub meta: String,
+}
+
+#[derive(Clone, Debug)]
+pub struct Entry {
+    pub url: String,
+    pub title: String,
+    pub duration: String,
+}
+
+#[derive(Clone, Debug)]
+pub enum Fetched {
+    Video(VideoInfo),
+    Playlist {
+        title: String,
+        uploader: String,
+        total: String,
+        entries: Vec<Entry>,
+    },
+}
+
+#[derive(Clone, Debug)]
+pub struct DownloadOptions {
+    pub url: String,
+    pub format: Format,
+    pub quality: Quality,
+    pub subtitles: bool,
+    pub dir: String,
+    pub limit_kbps: Option<u32>,
+}
+
+#[derive(Debug)]
+pub enum Event {
+    Progress {
+        fraction: f32,
+        downloaded: u64,
+        total: u64,
+        speed: f64,
+        eta: Option<u64>,
+    },
+    Path(String),
+    Done,
+    Failed(String),
+    Stopped,
+}
