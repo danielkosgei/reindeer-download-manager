@@ -1,6 +1,6 @@
 use gpui::{
-    App, ClickEvent, Div, ElementId, Rgba, SharedString, Stateful, Svg, Window, div, prelude::*,
-    px, svg,
+    AnyElement, App, ClickEvent, Div, ElementId, Rgba, SharedString, Stateful, Svg, Window, div,
+    prelude::*, px, svg,
 };
 
 use crate::ui::theme::Theme;
@@ -154,14 +154,17 @@ pub fn toggle(t: Theme, on: bool) -> Div {
 }
 
 /// A labelled box that cycles through its options when clicked.
+/// A labelled dropdown. `options` is shown in place under the trigger while `open`.
 pub fn picker(
     t: Theme,
-    id: impl Into<ElementId>,
+    id: &'static str,
     label: &'static str,
     value: impl Into<SharedString>,
-    on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+    open: bool,
+    on_toggle: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+    options: Vec<AnyElement>,
 ) -> Div {
-    div()
+    let mut field = div()
         .flex_1()
         .min_w_0()
         .flex()
@@ -177,14 +180,57 @@ pub fn picker(
                 .px_3()
                 .rounded_lg()
                 .border(t.hair)
-                .border_color(t.border_strong)
+                .border_color(if open { t.accent } else { t.border_strong })
                 .bg(t.bg)
                 .text_sm()
                 .text_color(t.text)
                 .cursor_pointer()
                 .hover(move |s| s.bg(t.surface))
-                .on_click(on_click)
+                .on_click(on_toggle)
                 .child(value.into())
                 .child(icon("chevron-down", 16., t.muted)),
-        )
+        );
+    if open {
+        field = field.child(
+            div()
+                .id(SharedString::from(format!("{id}-options")))
+                .mt_1()
+                .py_1()
+                .max_h(px(220.))
+                .overflow_y_scroll()
+                .rounded_lg()
+                .border(t.hair)
+                .border_color(t.border)
+                .bg(t.bg)
+                .flex()
+                .flex_col()
+                .children(options),
+        );
+    }
+    field
+}
+
+/// One row in an open `picker`. The selected row shows a check mark.
+pub fn option_row(
+    t: Theme,
+    id: impl Into<ElementId>,
+    label: impl Into<SharedString>,
+    selected: bool,
+    on_select: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+) -> AnyElement {
+    div()
+        .id(id)
+        .flex()
+        .items_center()
+        .justify_between()
+        .h(px(32.))
+        .px_3()
+        .text_sm()
+        .text_color(if selected { t.accent } else { t.text })
+        .cursor_pointer()
+        .hover(move |s| s.bg(t.surface))
+        .on_click(on_select)
+        .child(label.into())
+        .children(selected.then(|| icon("check", 16., t.accent)))
+        .into_any_element()
 }

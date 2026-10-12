@@ -42,6 +42,16 @@ pub enum Overlay {
     Speed,
 }
 
+/// A dropdown in the add or settings dialog. Only one can be open at a time.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum PickerId {
+    AddFormat,
+    AddQuality,
+    AddQueue,
+    NightFrom,
+    NightTo,
+}
+
 pub struct Downloader {
     pub focus: FocusHandle,
     pub state: State,
@@ -52,6 +62,7 @@ pub struct Downloader {
     pub search: Entity<TextField>,
     pub overlay: Overlay,
     pub add: Option<AddDialog>,
+    pub open_picker: Option<PickerId>,
     pub add_window: Option<AnyWindowHandle>,
     pub settings_window: Option<AnyWindowHandle>,
     pub banner: Option<String>,
@@ -100,6 +111,7 @@ impl Downloader {
             search,
             overlay: Overlay::None,
             add: None,
+            open_picker: None,
             add_window: None,
             settings_window: None,
             banner: None,

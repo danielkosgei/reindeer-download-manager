@@ -90,6 +90,7 @@ impl Downloader {
             dir: self.state.settings.dir.clone(),
         });
         self.banner = None;
+        self.open_picker = None;
 
         if let Some(text) = prefill {
             field.update(cx, |f, cx| f.set_text(text, cx));
@@ -122,6 +123,7 @@ impl Downloader {
     }
 
     pub fn close_add(&mut self, cx: &mut Context<Self>) {
+        self.open_picker = None;
         self.add = None;
         let handle = self.add_window.take();
         self.close_dialog(handle, cx);

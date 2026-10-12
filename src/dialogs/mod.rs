@@ -9,7 +9,7 @@ use gpui::{
     WindowBounds, WindowOptions, div, prelude::*, px, size,
 };
 
-use crate::app::Downloader;
+use crate::app::{Downloader, PickerId};
 use crate::ui::theme::Theme;
 
 #[derive(Clone, Copy)]
@@ -133,6 +133,15 @@ impl Downloader {
                 let _ = handle.update(cx, |_, window, _| window.remove_window());
             });
         }
+    }
+
+    pub fn toggle_picker(&mut self, id: PickerId, cx: &mut Context<Self>) {
+        self.open_picker = if self.open_picker == Some(id) {
+            None
+        } else {
+            Some(id)
+        };
+        cx.notify();
     }
 
     /// Clears dialog state when its window closes, however it was closed.

@@ -1,13 +1,14 @@
 use gpui::{AnyElement, Context, FontWeight, PathPromptOptions, div, prelude::*, px};
 
-use crate::app::Downloader;
+use crate::app::{Downloader, PickerId};
 use crate::model::hour_label;
 use crate::ui::theme::Theme;
-use crate::ui::{button, icon, picker, primary_button, text_link, toggle};
+use crate::ui::{button, icon, option_row, picker, primary_button, text_link, toggle};
 
 impl Downloader {
     pub fn render_settings(&self, t: Theme, cx: &mut Context<Self>) -> AnyElement {
         let s = &self.state.settings;
+        let open = self.open_picker;
 
         let panel = div()
             .w(px(460.))
@@ -92,24 +93,52 @@ impl Downloader {
                                 "night-from",
                                 "From",
                                 hour_label(s.night_from),
+                                open == Some(PickerId::NightFrom),
                                 cx.listener(|this, _, _, cx| {
-                                    this.state.settings.night_from =
-                                        (this.state.settings.night_from + 1) % 24;
-                                    this.dirty = true;
-                                    cx.notify();
+                                    this.toggle_picker(PickerId::NightFrom, cx)
                                 }),
+                                (0..24)
+                                    .map(|hour| {
+                                        option_row(
+                                            t,
+                                            ("night-from-option", hour),
+                                            hour_label(hour),
+                                            hour == s.night_from,
+                                            cx.listener(move |this, _, _, cx| {
+                                                this.state.settings.night_from = hour;
+                                                this.open_picker = None;
+                                                this.dirty = true;
+                                                cx.notify();
+                                            }),
+                                        )
+                                    })
+                                    .collect(),
                             ))
                             .child(picker(
                                 t,
                                 "night-to",
                                 "Until",
                                 hour_label(s.night_to),
+                                open == Some(PickerId::NightTo),
                                 cx.listener(|this, _, _, cx| {
-                                    this.state.settings.night_to =
-                                        (this.state.settings.night_to + 1) % 24;
-                                    this.dirty = true;
-                                    cx.notify();
+                                    this.toggle_picker(PickerId::NightTo, cx)
                                 }),
+                                (0..24)
+                                    .map(|hour| {
+                                        option_row(
+                                            t,
+                                            ("night-to-option", hour),
+                                            hour_label(hour),
+                                            hour == s.night_to,
+                                            cx.listener(move |this, _, _, cx| {
+                                                this.state.settings.night_to = hour;
+                                                this.open_picker = None;
+                                                this.dirty = true;
+                                                cx.notify();
+                                            }),
+                                        )
+                                    })
+                                    .collect(),
                             )),
                     ),
             )

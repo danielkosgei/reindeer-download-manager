@@ -1,9 +1,10 @@
 use gpui::{AnyElement, Context, PathPromptOptions, Pixels, div, prelude::*, px};
 
-use crate::app::Downloader;
+use crate::app::{Downloader, PickerId};
 use crate::dialogs::add::Found;
+use crate::model::QueueId;
 use crate::ui::theme::Theme;
-use crate::ui::{CheckState, button, checkbox, icon, picker, primary_button};
+use crate::ui::{CheckState, button, checkbox, icon, option_row, picker, primary_button};
 use crate::ytdlp::{Format, Quality};
 
 impl Downloader {
@@ -14,6 +15,7 @@ impl Downloader {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let count = self.add_count();
+        let open = self.open_picker;
         let Some(add) = self.add.as_ref() else {
             return div().into_any_element();
         };
@@ -241,36 +243,80 @@ impl Downloader {
                         "add-format",
                         "Format",
                         Format::ALL[add.format_ix].label(),
-                        cx.listener(|this, _, _, cx| {
-                            if let Some(a) = this.add.as_mut() {
-                                a.format_ix = (a.format_ix + 1) % Format::ALL.len();
-                            }
-                            cx.notify();
-                        }),
+                        open == Some(PickerId::AddFormat),
+                        cx.listener(|this, _, _, cx| this.toggle_picker(PickerId::AddFormat, cx)),
+                        Format::ALL
+                            .iter()
+                            .enumerate()
+                            .map(|(ix, format)| {
+                                option_row(
+                                    t,
+                                    ("add-format-option", ix),
+                                    format.label(),
+                                    ix == add.format_ix,
+                                    cx.listener(move |this, _, _, cx| {
+                                        if let Some(a) = this.add.as_mut() {
+                                            a.format_ix = ix;
+                                        }
+                                        this.open_picker = None;
+                                        cx.notify();
+                                    }),
+                                )
+                            })
+                            .collect(),
                     ))
                     .child(picker(
                         t,
                         "add-quality",
                         "Quality",
                         Quality::ALL[add.quality_ix].label(),
-                        cx.listener(|this, _, _, cx| {
-                            if let Some(a) = this.add.as_mut() {
-                                a.quality_ix = (a.quality_ix + 1) % Quality::ALL.len();
-                            }
-                            cx.notify();
-                        }),
+                        open == Some(PickerId::AddQuality),
+                        cx.listener(|this, _, _, cx| this.toggle_picker(PickerId::AddQuality, cx)),
+                        Quality::ALL
+                            .iter()
+                            .enumerate()
+                            .map(|(ix, quality)| {
+                                option_row(
+                                    t,
+                                    ("add-quality-option", ix),
+                                    quality.label(),
+                                    ix == add.quality_ix,
+                                    cx.listener(move |this, _, _, cx| {
+                                        if let Some(a) = this.add.as_mut() {
+                                            a.quality_ix = ix;
+                                        }
+                                        this.open_picker = None;
+                                        cx.notify();
+                                    }),
+                                )
+                            })
+                            .collect(),
                     ))
                     .child(picker(
                         t,
                         "add-queue",
                         "Queue",
                         add.queue.label(),
-                        cx.listener(|this, _, _, cx| {
-                            if let Some(a) = this.add.as_mut() {
-                                a.queue = a.queue.other();
-                            }
-                            cx.notify();
-                        }),
+                        open == Some(PickerId::AddQueue),
+                        cx.listener(|this, _, _, cx| this.toggle_picker(PickerId::AddQueue, cx)),
+                        [QueueId::Main, QueueId::Overnight]
+                            .into_iter()
+                            .map(|queue| {
+                                option_row(
+                                    t,
+                                    ("add-queue-option", queue as usize),
+                                    queue.label(),
+                                    queue == add.queue,
+                                    cx.listener(move |this, _, _, cx| {
+                                        if let Some(a) = this.add.as_mut() {
+                                            a.queue = queue;
+                                        }
+                                        this.open_picker = None;
+                                        cx.notify();
+                                    }),
+                                )
+                            })
+                            .collect(),
                     )),
             )
             .child(

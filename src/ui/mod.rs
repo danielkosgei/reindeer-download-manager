@@ -4,5 +4,6 @@ pub mod theme;
 mod widgets;
 
 pub use widgets::{
-    CheckState, button, checkbox, icon, icon_button, picker, primary_button, text_link, toggle,
+    CheckState, button, checkbox, icon, icon_button, option_row, picker, primary_button, text_link,
+    toggle,
 };
