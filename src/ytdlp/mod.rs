@@ -1,10 +1,36 @@
 mod download;
 mod fetch;
 
+use std::ffi::OsString;
+use std::path::{Path, PathBuf};
+
+use serde::{Deserialize, Serialize};
+
 pub use download::download;
 pub use fetch::fetch;
 
-use serde::{Deserialize, Serialize};
+/// The folder holding the reindeer executable. Release packages ship yt-dlp and
+/// ffmpeg here.
+fn bundled_dir() -> Option<PathBuf> {
+    std::env::current_exe()
+        .ok()?
+        .parent()
+        .map(Path::to_path_buf)
+}
+
+/// The program to run for `name`: the copy bundled next to reindeer if there is
+/// one, otherwise the bare name, which resolves through `PATH` (source builds).
+pub(crate) fn tool(name: &str) -> OsString {
+    bundled_dir()
+        .map(|dir| dir.join(name))
+        .filter(|path| path.is_file())
+        .map_or_else(|| OsString::from(name), PathBuf::into_os_string)
+}
+
+/// Where yt-dlp should look for ffmpeg, when ffmpeg is bundled.
+pub(crate) fn bundled_ffmpeg_dir() -> Option<PathBuf> {
+    bundled_dir().filter(|dir| dir.join("ffmpeg").is_file())
+}
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
 pub enum Format {
@@ -116,4 +142,17 @@ pub enum Event {
     Done,
     Failed(String),
     Stopped,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tool_falls_back_to_the_bare_name_when_not_bundled() {
+        assert_eq!(
+            tool("reindeer-not-a-real-tool"),
+            OsString::from("reindeer-not-a-real-tool")
+        );
+    }
 }

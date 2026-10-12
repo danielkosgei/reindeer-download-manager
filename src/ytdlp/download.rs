@@ -4,7 +4,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use crate::ytdlp::fetch::parse_num;
-use crate::ytdlp::{DownloadOptions, Event, Format};
+use crate::ytdlp::{DownloadOptions, Event, Format, bundled_ffmpeg_dir, tool};
 
 pub(crate) fn spawn_error(e: std::io::Error) -> String {
     if e.kind() == std::io::ErrorKind::NotFound {
@@ -46,8 +46,11 @@ pub(crate) fn path_from_line(line: &str) -> Option<String> {
 pub fn download(opts: DownloadOptions, stop: Arc<AtomicBool>, emit: impl Fn(Event)) {
     let _ = std::fs::create_dir_all(&opts.dir);
 
-    let mut cmd = Command::new("yt-dlp");
+    let mut cmd = Command::new(tool("yt-dlp"));
     cmd.args(["--no-playlist", "--newline", "--no-colors", "--continue"]);
+    if let Some(dir) = bundled_ffmpeg_dir() {
+        cmd.arg("--ffmpeg-location").arg(dir);
+    }
     cmd.args([
         "--progress-template",
         "download:PROG|%(progress.downloaded_bytes)s|%(progress.total_bytes)s|%(progress.total_bytes_estimate)s|%(progress.speed)s|%(progress.eta)s",

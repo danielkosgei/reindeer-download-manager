@@ -1,7 +1,7 @@
 use std::process::Command;
 
 use crate::ytdlp::download::{last_line, spawn_error};
-use crate::ytdlp::{Entry, Fetched, VideoInfo};
+use crate::ytdlp::{Entry, Fetched, VideoInfo, tool};
 
 pub fn format_duration(secs: f64) -> String {
     let total = secs.round() as u64;
@@ -61,7 +61,7 @@ pub(crate) fn video_info(v: &serde_json::Value) -> VideoInfo {
 
 /// Blocking: call from a background thread. Works for single videos and playlists.
 pub fn fetch(url: &str) -> Result<Fetched, String> {
-    let out = Command::new("yt-dlp")
+    let out = Command::new(tool("yt-dlp"))
         .args([
             "--flat-playlist",
             "--dump-single-json",
