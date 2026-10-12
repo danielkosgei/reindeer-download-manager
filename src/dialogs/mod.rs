@@ -1,9 +1,12 @@
 pub mod add;
 pub mod settings;
 
+use std::cell::Cell;
+use std::rc::Rc;
+
 use gpui::{
-    App, Bounds, Context, Entity, FocusHandle, Render, TitlebarOptions, Window, WindowBounds,
-    WindowOptions, div, prelude::*, px, size,
+    App, Bounds, Context, Entity, FocusHandle, Pixels, Render, Size, TitlebarOptions, Window,
+    WindowBounds, WindowOptions, div, prelude::*, px, size,
 };
 
 use crate::app::Downloader;
@@ -21,6 +24,9 @@ pub struct DialogView {
     app: Entity<Downloader>,
     kind: DialogKind,
     pub focus: FocusHandle,
+    /// Panel size the window was last fitted to. Compared against the content so
+    /// the window only resizes when the content changes, not on every frame.
+    fitted: Rc<Cell<Option<Size<Pixels>>>>,
 }
 
 impl DialogView {
@@ -30,6 +36,7 @@ impl DialogView {
             app,
             kind,
             focus: cx.focus_handle(),
+            fitted: Rc::default(),
         }
     }
 }
@@ -38,19 +45,33 @@ impl Render for DialogView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let t = Theme::new(window);
         let kind = self.kind;
+        // Leave room on screen for tall content; the add panel scrolls past this.
+        let max_height = window
+            .display(cx)
+            .map_or(px(800.), |display| display.bounds().size.height * 0.9);
         let panel = self.app.update(cx, |app, cx| match kind {
-            DialogKind::Add => app.render_add(t, cx),
+            DialogKind::Add => app.render_add(t, max_height, cx),
             DialogKind::Settings => app.render_settings(t, cx),
         });
 
+        let fitted = self.fitted.clone();
         div()
-            .size_full()
             .bg(t.bg)
             .text_color(t.text)
             .track_focus(&self.focus)
             .on_key_down(|ev, window, _| {
                 if ev.keystroke.key == "escape" {
                     window.remove_window();
+                }
+            })
+            .on_children_prepainted(move |bounds, window, _| {
+                let Some(panel) = bounds.first() else {
+                    return;
+                };
+                let content = panel.size;
+                if fitted.get() != Some(content) {
+                    fitted.set(Some(content));
+                    window.on_next_frame(move |window, _| window.resize(content));
                 }
             })
             .child(panel)

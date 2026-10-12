@@ -3,33 +3,25 @@ use gpui::{AnyElement, Context, FontWeight, PathPromptOptions, div, prelude::*, 
 use crate::app::Downloader;
 use crate::model::hour_label;
 use crate::ui::theme::Theme;
-use crate::ui::{button, icon, icon_button, picker, primary_button, text_link, toggle};
+use crate::ui::{button, icon, picker, primary_button, text_link, toggle};
 
 impl Downloader {
     pub fn render_settings(&self, t: Theme, cx: &mut Context<Self>) -> AnyElement {
         let s = &self.state.settings;
 
         let panel = div()
-            .size_full()
+            .w(px(460.))
             .p_5()
             .flex()
             .flex_col()
             .gap_4()
             .child(
-                div()
-                    .flex()
-                    .justify_between()
-                    .items_center()
-                    .child(
-                        div()
-                            .text_base()
-                            .font_weight(FontWeight::MEDIUM)
-                            .child("Settings"),
-                    )
-                    .child(
-                        icon_button(t, "settings-close", "x", 28.)
-                            .on_click(cx.listener(|this, _, _, cx| this.close_settings(cx))),
-                    ),
+                div().flex().justify_between().items_center().child(
+                    div()
+                        .text_base()
+                        .font_weight(FontWeight::MEDIUM)
+                        .child("Settings"),
+                ),
             )
             .child(
                 div()

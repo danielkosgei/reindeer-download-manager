@@ -1,13 +1,18 @@
-use gpui::{AnyElement, Context, PathPromptOptions, div, prelude::*, px};
+use gpui::{AnyElement, Context, PathPromptOptions, Pixels, div, prelude::*, px};
 
 use crate::app::Downloader;
 use crate::dialogs::add::Found;
 use crate::ui::theme::Theme;
-use crate::ui::{CheckState, button, checkbox, icon, icon_button, picker, primary_button};
+use crate::ui::{CheckState, button, checkbox, icon, picker, primary_button};
 use crate::ytdlp::{Format, Quality};
 
 impl Downloader {
-    pub fn render_add(&mut self, t: Theme, cx: &mut Context<Self>) -> AnyElement {
+    pub fn render_add(
+        &mut self,
+        t: Theme,
+        max_height: Pixels,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let count = self.add_count();
         let Some(add) = self.add.as_ref() else {
             return div().into_any_element();
@@ -200,27 +205,20 @@ impl Downloader {
 
         let panel = div()
             .id("add-dialog")
-            .size_full()
+            .w(px(540.))
+            .max_h(max_height)
             .overflow_y_scroll()
             .p_5()
             .flex()
             .flex_col()
             .gap_4()
             .child(
-                div()
-                    .flex()
-                    .justify_between()
-                    .items_center()
-                    .child(
-                        div()
-                            .text_base()
-                            .font_weight(gpui::FontWeight::MEDIUM)
-                            .child("Add download"),
-                    )
-                    .child(
-                        icon_button(t, "add-close", "x", 28.)
-                            .on_click(cx.listener(|this, _, _, cx| this.close_add(cx))),
-                    ),
+                div().flex().justify_between().items_center().child(
+                    div()
+                        .text_base()
+                        .font_weight(gpui::FontWeight::MEDIUM)
+                        .child("Add download"),
+                ),
             )
             .child(
                 div()
